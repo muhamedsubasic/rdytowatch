@@ -1,16 +1,20 @@
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
+import FilterChip from "@/components/FilterChip";
 import MovieCard from "@/components/MovieCard";
 import SummaryRow from "@/components/SummaryRow";
 import { Spacing } from "@/constants/theme";
 import { fetchMovies } from "@/data/api";
 import { useTheme } from "@/hooks/use-theme";
-import type { Movie } from "@/types";
+import type { Genre, Movie } from "@/types";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Status = "loading" | "error" | "ready";
+type Filter = "All" | Genre;
+
+const FILTERS: Filter[] = ["All", "Action", "Sci-Fi", "Drama", "Comedy"];
 
 function Separator() {
   return <View style={styles.separator} />;
@@ -28,6 +32,9 @@ export default function WatchlistScreen() {
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState<Filter>("All");
+
+  const visible = filter === "All" ? movies : movies.filter((movie) => movie.genre === filter);
 
   useEffect(() => {
     let ignore = false;
@@ -72,15 +79,42 @@ export default function WatchlistScreen() {
       key={columns}
       numColumns={columns}
       columnWrapperStyle={columns > 1 ? styles.columns : undefined}
-      data={movies}
+      data={visible}
       keyExtractor={(movie) => movie.id}
       renderItem={({ item }) => <MovieCard movie={item} style={{ width: cardWidth }} />}
       refreshing={refreshing}
       onRefresh={refresh}
-      ListHeaderComponent={<SummaryRow movies={movies} />}
+      ListHeaderComponent={
+        <>
+          <SummaryRow movies={movies} />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            {FILTERS.map((option) => (
+              <FilterChip
+                key={option}
+                label={option}
+                selected={option === filter}
+                onPress={() => setFilter(option)}
+              />
+            ))}
+          </ScrollView>
+        </>
+      }
       ListHeaderComponentStyle={styles.header}
       ItemSeparatorComponent={Separator}
-      ListEmptyComponent={<EmptyState title="No movies yet" message="Your movies will appear here." />}
+      ListEmptyComponent={
+        filter === "All" ? (
+          <EmptyState title="No movies yet" message="Your movies will appear here." />
+        ) : (
+          <EmptyState
+            title={`No ${filter.toLowerCase()} movies`}
+            message="Choose another genre."
+          />
+        )
+      }
       contentContainerStyle={{
         flexGrow: 1,
         padding: Spacing.md,
@@ -96,6 +130,10 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: Spacing.md,
+    gap: Spacing.md,
+  },
+  chips: {
+    gap: Spacing.sm,
   },
   columns: {
     gap: Spacing.md,
