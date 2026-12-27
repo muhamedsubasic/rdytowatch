@@ -8,13 +8,20 @@ import { fetchMovies } from "@/data/api";
 import { useTheme } from "@/hooks/use-theme";
 import type { Genre, Movie } from "@/types";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Status = "loading" | "error" | "ready";
 type Filter = "All" | Genre;
+type Sort = "Newest" | "Longest";
 
 const FILTERS: Filter[] = ["All", "Action", "Sci-Fi", "Drama", "Comedy"];
+const SORTS: Sort[] = ["Newest", "Longest"];
+
+const compareBy: Record<Sort, (a: Movie, b: Movie) => number> = {
+  Newest: (a, b) => b.releaseDate.localeCompare(a.releaseDate),
+  Longest: (a, b) => b.durationMin - a.durationMin,
+};
 
 function Separator() {
   return <View style={styles.separator} />;
@@ -33,8 +40,10 @@ export default function WatchlistScreen() {
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>("All");
+  const [sort, setSort] = useState<Sort | null>(null);
 
   const visible = filter === "All" ? movies : movies.filter((movie) => movie.genre === filter);
+  const sorted = sort ? [...visible].sort(compareBy[sort]) : visible;
 
   useEffect(() => {
     let ignore = false;
@@ -90,7 +99,7 @@ export default function WatchlistScreen() {
       key={columns}
       numColumns={columns}
       columnWrapperStyle={columns > 1 ? styles.columns : undefined}
-      data={visible}
+      data={sorted}
       keyExtractor={(movie) => movie.id}
       renderItem={({ item }) => (
         <MovieCard
@@ -118,6 +127,17 @@ export default function WatchlistScreen() {
               />
             ))}
           </ScrollView>
+          <View style={styles.sortRow}>
+            <Text style={{ color: theme.muted }}>Sort by</Text>
+            {SORTS.map((option) => (
+              <FilterChip
+                key={option}
+                label={option}
+                selected={option === sort}
+                onPress={() => setSort(option === sort ? null : option)}
+              />
+            ))}
+          </View>
         </>
       }
       ListHeaderComponentStyle={styles.header}
@@ -150,6 +170,11 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   chips: {
+    gap: Spacing.sm,
+  },
+  sortRow: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.sm,
   },
   columns: {
