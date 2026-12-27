@@ -1,21 +1,60 @@
-import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import EmptyState from '@/components/EmptyState';
-import MovieCard from '@/components/MovieCard';
-import SummaryRow from '@/components/SummaryRow';
-import { Spacing } from '@/constants/theme';
-import { movies } from '@/data/movies';
+import EmptyState from "@/components/EmptyState";
+import ErrorState from "@/components/ErrorState";
+import MovieCard from "@/components/MovieCard";
+import SummaryRow from "@/components/SummaryRow";
+import { Spacing } from "@/constants/theme";
+import { fetchMovies } from "@/data/api";
+import { useTheme } from "@/hooks/use-theme";
+import type { Movie } from "@/types";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+type Status = "loading" | "error" | "ready";
 
 function Separator() {
   return <View style={styles.separator} />;
 }
 
 export default function WatchlistScreen() {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
 
   const { width } = useWindowDimensions();
   const columns = width >= 900 ? 3 : width >= 600 ? 2 : 1;
   const cardWidth = (width - 2 * Spacing.md - (columns - 1) * Spacing.md) / columns;
+
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [status, setStatus] = useState<Status>("loading");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let ignore = false;
+    fetchMovies()
+      .then((data) => {
+        if (ignore) return;
+        setMovies(data);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!ignore) setStatus("error");
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [attempt]);
+
+  function retry() {
+    setStatus("loading");
+    setAttempt((a) => a + 1);
+  }
+
+  if (status === "loading") {
+    return <ActivityIndicator size="large" color={theme.primary} style={styles.loading} />;
+  }
+  if (status === "error") {
+    return <ErrorState message="Could not load movies" onRetry={retry} />;
+  }
 
   return (
     <FlatList
@@ -28,9 +67,7 @@ export default function WatchlistScreen() {
       ListHeaderComponent={<SummaryRow movies={movies} />}
       ListHeaderComponentStyle={styles.header}
       ItemSeparatorComponent={Separator}
-      ListEmptyComponent={
-        <EmptyState title="No movies yet" message="Your movies will appear here." />
-      }
+      ListEmptyComponent={<EmptyState title="No movies yet" message="Your movies will appear here." />}
       contentContainerStyle={{
         flexGrow: 1,
         padding: Spacing.md,
@@ -41,6 +78,9 @@ export default function WatchlistScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+  },
   header: {
     marginBottom: Spacing.md,
   },
