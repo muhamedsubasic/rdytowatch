@@ -27,6 +27,7 @@ export default function WatchlistScreen() {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -49,6 +50,16 @@ export default function WatchlistScreen() {
     setAttempt((a) => a + 1);
   }
 
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      setMovies(await fetchMovies());
+    } catch {
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   if (status === "loading") {
     return <ActivityIndicator size="large" color={theme.primary} style={styles.loading} />;
   }
@@ -64,6 +75,8 @@ export default function WatchlistScreen() {
       data={movies}
       keyExtractor={(movie) => movie.id}
       renderItem={({ item }) => <MovieCard movie={item} style={{ width: cardWidth }} />}
+      refreshing={refreshing}
+      onRefresh={refresh}
       ListHeaderComponent={<SummaryRow movies={movies} />}
       ListHeaderComponentStyle={styles.header}
       ItemSeparatorComponent={Separator}
