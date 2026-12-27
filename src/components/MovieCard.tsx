@@ -1,20 +1,32 @@
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Movie } from '@/types';
 
 type MovieCardProps = {
   movie: Movie;
+  onLongPress?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
-export default function MovieCard({ movie, style }: MovieCardProps) {
+export default function MovieCard({ movie, onLongPress, style }: MovieCardProps) {
   const theme = useTheme();
   const filledStars = Math.round(movie.rating);
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }, style]}>
+    <Pressable
+      onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${movie.title}, ${movie.genre}, ${movie.releaseDate.slice(0, 4)}, ${movie.durationMin} minutes, rated ${movie.rating.toFixed(1)} out of 5`}
+      accessibilityHint="Long press to delete"
+      android_ripple={{ color: theme.border }}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: theme.card, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
+        style,
+      ]}
+    >
       <Image
         source={movie.imageUrl}
         style={[styles.image, { backgroundColor: theme.border }]}
@@ -35,7 +47,7 @@ export default function MovieCard({ movie, style }: MovieCardProps) {
           <Text style={[styles.details, { color: theme.muted }]}>{movie.rating.toFixed(1)}/5</Text>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

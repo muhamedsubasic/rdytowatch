@@ -8,7 +8,7 @@ import { fetchMovies } from "@/data/api";
 import { useTheme } from "@/hooks/use-theme";
 import type { Genre, Movie } from "@/types";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Status = "loading" | "error" | "ready";
@@ -67,6 +67,17 @@ export default function WatchlistScreen() {
     }
   }
 
+  function confirmDelete(movie: Movie) {
+    Alert.alert("Delete movie?", `"${movie.title}" will be removed.`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => setMovies((list) => list.filter((m) => m.id !== movie.id)),
+      },
+    ]);
+  }
+
   if (status === "loading") {
     return <ActivityIndicator size="large" color={theme.primary} style={styles.loading} />;
   }
@@ -81,7 +92,13 @@ export default function WatchlistScreen() {
       columnWrapperStyle={columns > 1 ? styles.columns : undefined}
       data={visible}
       keyExtractor={(movie) => movie.id}
-      renderItem={({ item }) => <MovieCard movie={item} style={{ width: cardWidth }} />}
+      renderItem={({ item }) => (
+        <MovieCard
+          movie={item}
+          onLongPress={() => confirmDelete(item)}
+          style={{ width: cardWidth }}
+        />
+      )}
       refreshing={refreshing}
       onRefresh={refresh}
       ListHeaderComponent={
