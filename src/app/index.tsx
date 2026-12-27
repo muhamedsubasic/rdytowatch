@@ -1,5 +1,6 @@
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import EmptyState from '@/components/EmptyState';
 import MovieCard from '@/components/MovieCard';
 import SummaryRow from '@/components/SummaryRow';
 import { Spacing } from '@/constants/theme';
@@ -27,7 +28,11 @@ export default function WatchlistScreen() {
       ListHeaderComponent={<SummaryRow movies={movies} />}
       ListHeaderComponentStyle={styles.header}
       ItemSeparatorComponent={Separator}
+      ListEmptyComponent={
+        <EmptyState title="No movies yet" message="Your movies will appear here." />
+      }
       contentContainerStyle={{
+        flexGrow: 1,
         padding: Spacing.md,
         paddingBottom: Spacing.md + insets.bottom,
       }}
