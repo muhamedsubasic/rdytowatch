@@ -9,3 +9,7 @@ export async function fetchMovies(options: { fail?: boolean } = {}): Promise<Mov
   if (options.fail) throw new Error('Could not load movies');
   return movies;
 }
+
+export function getMovie(id: string): Movie | undefined {
+  return movies.find((movie) => movie.id === id);
+}

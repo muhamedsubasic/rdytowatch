@@ -6,20 +6,22 @@ import type { Movie } from '@/types';
 
 type MovieCardProps = {
   movie: Movie;
+  onPress?: () => void;
   onLongPress?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
-export default function MovieCard({ movie, onLongPress, style }: MovieCardProps) {
+export default function MovieCard({ movie, onPress, onLongPress, style }: MovieCardProps) {
   const theme = useTheme();
   const filledStars = Math.round(movie.rating);
 
   return (
     <Pressable
+      onPress={onPress}
       onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={`${movie.title}, ${movie.genre}, ${movie.releaseDate.slice(0, 4)}, ${movie.durationMin} minutes, rated ${movie.rating.toFixed(1)} out of 5`}
-      accessibilityHint="Long press to delete"
+      accessibilityHint="Opens the movie. Long press to delete."
       android_ripple={{ color: theme.border }}
       style={({ pressed }) => [
         styles.card,

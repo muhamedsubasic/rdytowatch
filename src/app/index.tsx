@@ -7,6 +7,7 @@ import { Spacing } from "@/constants/theme";
 import { fetchMovies } from "@/data/api";
 import { useTheme } from "@/hooks/use-theme";
 import type { Genre, Movie } from "@/types";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +30,7 @@ function Separator() {
 
 export default function WatchlistScreen() {
   const theme = useTheme();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const { width } = useWindowDimensions();
@@ -104,6 +106,7 @@ export default function WatchlistScreen() {
       renderItem={({ item }) => (
         <MovieCard
           movie={item}
+          onPress={() => router.push(`/movie/${item.id}`)}
           onLongPress={() => confirmDelete(item)}
           style={{ width: cardWidth }}
         />
